@@ -1,7 +1,7 @@
 """Constants used internally in arrow."""
 
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Final
 
 # datetime.max.timestamp() errors on Windows, so we must hardcode
@@ -10,8 +10,11 @@ from typing import Final
 # See: https://stackoverflow.com/q/46133223
 try:
     # Get max timestamp. Works on POSIX-based systems like Linux and macOS,
-    # but will trigger an OverflowError, ValueError, or OSError on Windows
-    _MAX_TIMESTAMP = datetime.max.timestamp()
+    # but will trigger an OverflowError, ValueError, or OSError on Windows.
+    # Pin the timezone to UTC so the value does not depend on the local one
+    # (a naive datetime.max.timestamp() can raise ValueError in negative
+    # UTC-offset timezones).
+    _MAX_TIMESTAMP = datetime.max.replace(tzinfo=timezone.utc).timestamp()
 except (OverflowError, ValueError, OSError):  # pragma: no cover
     # Fallback for Windows and 32-bit systems if initial max timestamp call fails
     # Must get max value of ctime on Windows based on architecture (x32 vs x64)
