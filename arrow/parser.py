@@ -28,6 +28,8 @@ try:
 except ImportError:
     from backports.zoneinfo import ZoneInfo, ZoneInfoNotFoundError  # type: ignore[import-not-found, no-redef]
 
+from dateutil import tz as dateutil_tz
+
 from arrow import locales
 from arrow.constants import DEFAULT_LOCALE
 from arrow.util import next_weekday, normalize_timestamp
@@ -929,7 +931,9 @@ class TzinfoParser:
                 try:
                     tzinfo = ZoneInfo(tzinfo_string)
                 except ZoneInfoNotFoundError:
-                    tzinfo = None
+                    # Fall back to dateutil when the zoneinfo database is
+                    # unavailable (e.g. the system tzdata is missing).
+                    tzinfo = dateutil_tz.gettz(tzinfo_string)
 
         if tzinfo is None:
             raise ParserError(f"Could not parse timezone expression {tzinfo_string!r}.")
