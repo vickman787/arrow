@@ -1551,6 +1551,19 @@ class TestDateTimeParserSearchDate:
             1975, 8, 25
         )
 
+    # regression test for issue #1032
+    # a date can be searched for inside a file path, surrounded by the
+    # directory and file name components of that path
+    def test_parse_search_from_file_path(self):
+        assert self.parser.parse(
+            "/absolute/path/2020-12-16/16-55-22/file.txt", "YYYY-MM-DD/hh-mm-ss"
+        ) == datetime(2020, 12, 16, 16, 55, 22)
+
+        assert self.parser.parse(
+            "/absolute/path/prefix-2020-12-16/16-55-22/file.txt",
+            "YYYY-MM-DD/hh-mm-ss",
+        ) == datetime(2020, 12, 16, 16, 55, 22)
+
     def test_parse_search_fails(self):
         with pytest.raises(parser.ParserError):
             self.parser.parse("Jag föddes den 25 Augusti 1975", "DD MMMM YYYY")

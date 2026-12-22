@@ -509,19 +509,23 @@ class DateTimeParser:
         # "1998-09-12," is permitted. For the full list of valid punctuation,
         # see the documentation.
 
+        # A path separator (or the hyphen that commonly delimits a path
+        # component) is allowed on either side of the pattern, just like
+        # whitespace, so that a datetime can be searched for inside a file path
+        # (issue #1032), e.g. "/path/2020-12-16/16-55-22/file.txt".
         starting_word_boundary = (
-            r"(?<!\S\S)"  # Don't have two consecutive non-whitespace characters. This ensures that we allow cases
-            # like .11.25.2019 but not 1.11.25.2019 (for pattern MM.DD.YYYY)
-            r"(?<![^\,\.\;\:\?\!\"\'\`\[\]\{\}\(\)<>\s])"  # This is the list of punctuation that is ok before the
-            # pattern (i.e. "It can't not be these characters before the pattern")
+            r"(?<![^\s/-][^\s/-])"  # Don't have two consecutive characters that are neither whitespace nor a path
+            # separator. This ensures that we allow cases like .11.25.2019 but not 1.11.25.2019 (for pattern MM.DD.YYYY)
+            r"(?<![^\,\.\;\:\?\!\"\'\`\[\]\{\}\(\)<>\s/-])"  # This is the list of punctuation that is ok before the
+            # pattern (i.e. "It can't not be these characters before the pattern"), along with the path separators
             r"(\b|^)"
             # The \b is to block cases like 1201912 but allow 201912 for pattern YYYYMM. The ^ was necessary to allow a
             # negative number through i.e. before epoch numbers
         )
         ending_word_boundary = (
-            r"(?=[\,\.\;\:\?\!\"\'\`\[\]\{\}\(\)\<\>]?"  # Positive lookahead stating that these punctuation marks
-            # can appear after the pattern at most 1 time
-            r"(?!\S))"  # Don't allow any non-whitespace character after the punctuation
+            r"(?=(?:[\,\.\;\:\?\!\"\'\`\[\]\{\}\(\)\<\>]?"  # Positive lookahead stating that these punctuation marks
+            r"(?!\S))"  # can appear after the pattern at most 1 time, followed by whitespace or the end
+            r"|/)"  # or that a path separator follows the pattern, as in "/path/2020-12-16/16-55-22/file.txt"
         )
         bounded_fmt_pattern = r"{}{}{}".format(
             starting_word_boundary, final_fmt_pattern, ending_word_boundary
