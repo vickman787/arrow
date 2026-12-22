@@ -1349,6 +1349,29 @@ class TestTzinfoParser:
     def test_parse_str(self):
         assert self.parser.parse("US/Pacific") == ZoneInfo("US/Pacific")
 
+    def test_parse_str_without_zoneinfo_data(self, mocker):
+        # regression test for issue #1173: when the zoneinfo database cannot
+        # be read, a named timezone must still resolve to its real UTC offset
+        # (via the dateutil fallback) instead of failing or ending up as UTC.
+        try:
+            from zoneinfo import ZoneInfoNotFoundError
+        except ImportError:
+            from backports.zoneinfo import ZoneInfoNotFoundError
+
+        mocker.patch(
+            "arrow.parser.ZoneInfo",
+            side_effect=ZoneInfoNotFoundError("no zoneinfo data"),
+        )
+
+        result = self.parser.parse("Europe/Paris")
+
+        assert result.utcoffset(datetime(2024, 1, 15, 12, 0)) == timedelta(hours=1)
+
+        arw = arrow.Arrow(2024, 1, 15, 12, 0, tzinfo="Europe/Paris")
+
+        assert arw.utcoffset() == timedelta(hours=1)
+        assert arw.utcoffset() != timedelta(0)
+
     def test_parse_fails(self):
         with pytest.raises(parser.ParserError):
             self.parser.parse("fail")
