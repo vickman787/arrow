@@ -1,5 +1,6 @@
 """Provides internationalization for arrow in over 60 languages and dialects."""
 
+import weakref
 from math import trunc
 from typing import (
     Any,
@@ -8,6 +9,7 @@ from typing import (
     List,
     Literal,
     Mapping,
+    MutableMapping,
     Optional,
     Sequence,
     Tuple,
@@ -40,7 +42,9 @@ _TimeFrameElements = Union[
     str, Sequence[str], Mapping[str, str], Mapping[str, Sequence[str]]
 ]
 
-_locale_map: Dict[str, Type["Locale"]] = {}
+# Locale subclasses are registered weakly so a class that is no longer
+# referenced is dropped instead of leaking into later ``get_locale`` lookups.
+_locale_map: MutableMapping[str, Type["Locale"]] = weakref.WeakValueDictionary()
 
 
 def get_locale(name: str) -> "Locale":
